@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cây Dược Liệu Đồng Tháp Mười</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════
+   RESET & VARIABLES
+═══════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --cream:   #F8F5EF;
+  --warm:    #EDE8DE;
+  --border:  #D6CEBC;
+  --text:    #2C2416;
+  --muted:   #7A6E5E;
+  --accent:  #4A7C59;
+  --accent2: #8B5E3C;
+  --red:     #B84444;
+  --purple:  #5B4A8A;
+  --teal:    #2E7D7A;
+  --orange:  #C47026;
+  --sky:     #2B6CB0;
+  --gold:    #A0852A;
+  --shadow:  rgba(44,36,22,.12);
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-body:    'DM Sans', system-ui, sans-serif;
+}
+html, body { height: 100%; overflow: hidden; background: var(--cream); color: var(--text); font-family: var(--font-body); }
+
+/* ═══════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════ */
+.app { display: grid; grid-template-rows: auto 1fr; grid-template-columns: 340px 1fr; height: 100vh; }
+
+/* HEADER */
+header {
+  grid-column: 1/-1;
+  background: var(--text);
+  color: var(--cream);
+  padding: 0 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 58px; flex-shrink: 0;
+  border-bottom: 3px solid var(--accent);
+}
+.header-brand { display: flex; align-items: center; gap: 14px; }
+.brand-icon { font-size: 1.5rem; }
+.brand-text h1 { font-family: var(--font-display); font-size: 1.22rem; font-weight: 700; letter-spacing: .02em; line-height: 1.1; }
+.brand-text p { font-size: .68rem; color: #b0a990; letter-spacing: .08em; text-transform: uppercase; margin-top: 1px; }
+.header-actions { display: flex; gap: 8px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 6px; border: none; cursor: pointer; font-family: var(--font-body); font-size: .78rem; font-weight: 500; transition: all .18s; white-space: nowrap; }
+.btn-ghost { background: rgba(255,255,255,.08); color: var(--cream); }
+.btn-ghost:hover { background: rgba(255,255,255,.16); }
+.btn-accent { background: var(--accent); color: #fff; }
+.btn-accent:hover { background: #3d6649; }
+.btn-sm { padding: 5px 11px; font-size: .74rem; }
+.btn-outline { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+.btn-outline:hover { background: var(--accent); color: #fff; }
+
+/* SIDEBAR */
+.sidebar {
+  background: #fff;
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.sidebar-tabs { display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.tab-btn {
+  flex: 1; padding: 11px 4px; background: none; border: none;
+  font-family: var(--font-body); font-size: .75rem; font-weight: 500;
+  color: var(--muted); cursor: pointer; transition: all .15s;
+  border-bottom: 2.5px solid transparent; margin-bottom: -1px;
+}
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(74,124,89,.04); }
+.tab-btn:hover:not(.active) { color: var(--text); background: var(--warm); }
+.tab-panel { flex: 1; overflow-y: auto; display: none; flex-direction: column; }
+.tab-panel.active { display: flex; }
+.tab-panel::-webkit-scrollbar { width: 4px; }
+.tab-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* SEARCH BOX */
+.search-wrap { padding: 12px 14px; border-bottom: 1px solid var(--border); position: relative; }
+.search-input {
+  width: 100%; padding: 9px 36px 9px 12px;
+  border: 1.5px solid var(--border); border-radius: 8px;
+  font-family: var(--font-body); font-size: .82rem; background: var(--cream);
+  color: var(--text); outline: none; transition: border .15s;
+}
+.search-input:focus { border-color: var(--accent); background: #fff; }
+.search-icon { position: absolute; right: 26px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: .85rem; }
+.autocomplete-list {
+  position: absolute; top: calc(100% - 2px); left: 14px; right: 14px;
+  background: #fff; border: 1.5px solid var(--accent); border-top: none;
+  border-radius: 0 0 8px 8px; max-height: 200px; overflow-y: auto;
+  z-index: 9999; box-shadow: 0 6px 18px var(--shadow); display: none;
+}
+.autocomplete-list.show { display: block; }
+.ac-item { padding: 9px 13px; cursor: pointer; font-size: .8rem; border-bottom: 1px solid var(--warm); }
+.ac-item:last-child { border-bottom: none; }
+.ac-item:hover { background: var(--warm); }
+.ac-item strong { color: var(--accent); }
+.ac-item small { color: var(--muted); font-style: italic; display: block; font-size: .72rem; }
+
+/* FILTER CHIPS */
+.filter-wrap { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 5px; }
+.chip {
+  padding: 4px 11px; border-radius: 20px; border: 1.5px solid var(--border);
+  font-size: .71rem; font-weight: 500; cursor: pointer; transition: all .15s; background: none; color: var(--muted);
+}
+.chip.active { color: #fff; border-color: transparent; }
+.chip:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+
+/* SPECIES LIST */
+.species-item {
+  padding: 11px 14px; border-bottom: 1px solid var(--warm);
+  cursor: pointer; transition: background .12s; display: flex; gap: 11px; align-items: flex-start;
+}
+.species-item:hover { background: var(--warm); }
+.species-item.active { background: rgba(74,124,89,.07); border-left: 3px solid var(--accent); }
+.sp-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+.sp-info .sp-name { font-size: .84rem; font-weight: 600; color: var(--text); }
+.sp-info .sp-sci  { font-size: .73rem; font-style: italic; color: var(--muted); }
+.sp-info .sp-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.sp-tag { font-size: .65rem; padding: 2px 7px; border-radius: 4px; background: var(--warm); color: var(--muted); }
+
+/* LOCATION LIST */
+.loc-item {
+  padding: 11px 14px; border-bottom: 1px solid var(--warm);
+  cursor: pointer; transition: background .12s; display: flex; gap: 11px; align-items: center;
+}
+.loc-item:hover { background: var(--warm); }
+.loc-badge {
+  width: 32px; height: 32px; border-radius: 8px; background: var(--accent);
+  color: #fff; display: flex; align-items: center; justify-content: center;
+  font-size: .72rem; font-weight: 700; flex-shrink: 0; font-family: var(--font-body);
+}
+.loc-info .loc-name { font-size: .84rem; font-weight: 600; }
+.loc-info .loc-sub  { font-size: .72rem; color: var(--muted); }
+
+/* ORG LIST */
+.org-item {
+  padding: 11px 14px; border-bottom: 1px solid var(--warm);
+  cursor: pointer; transition: background .12s;
+}
+.org-item:hover { background: var(--warm); }
+.org-name { font-size: .84rem; font-weight: 600; }
+.org-type { font-size: .72rem; color: var(--muted); margin-top: 2px; }
+.org-type span { padding: 1px 7px; border-radius: 3px; font-size: .67rem; font-weight: 500; }
+
+/* LAYER CONTROLS */
+.layer-panel { padding: 14px; flex-direction: column; gap: 8px; }
+.layer-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 8px; border: 1.5px solid var(--border);
+  cursor: pointer; transition: all .15s;
+}
+.layer-item.active { border-color: var(--accent); background: rgba(74,124,89,.05); }
+.layer-toggle { position: relative; width: 36px; height: 20px; }
+.layer-toggle input { opacity: 0; width: 0; height: 0; }
+.layer-slider {
+  position: absolute; inset: 0; border-radius: 20px; background: var(--border); transition: .2s;
+}
+.layer-slider::before {
+  content: ''; position: absolute; width: 14px; height: 14px;
+  border-radius: 50%; background: #fff; left: 3px; top: 3px; transition: .2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,.2);
+}
+.layer-toggle input:checked + .layer-slider { background: var(--accent); }
+.layer-toggle input:checked + .layer-slider::before { transform: translateX(16px); }
+.layer-label { flex: 1; }
+.layer-name { font-size: .82rem; font-weight: 600; }
+.layer-desc { font-size: .71rem; color: var(--muted); }
+.layer-icon { font-size: 1.1rem; }
+
+/* MAP */
+#map { z-index: 1; }
+.leaflet-control-layers { font-family: var(--font-body) !important; font-size: .8rem !important; border: 1px solid var(--border) !important; border-radius: 8px !important; }
+
+/* DETAIL PANEL */
+.detail-overlay {
+  position: fixed; inset: 0; background: rgba(44,36,22,.35);
+  z-index: 9000; display: none; align-items: center; justify-content: center;
+  backdrop-filter: blur(2px);
+}
+.detail-overlay.show { display: flex; animation: fadeIn .2s; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.detail-card {
+  background: #fff; border-radius: 16px; width: 520px; max-width: 95vw; max-height: 88vh;
+  overflow-y: auto; box-shadow: 0 20px 60px rgba(44,36,22,.25);
+  animation: slideUp .25s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.dc-header { padding: 20px 22px 14px; border-bottom: 1px solid var(--warm); position: sticky; top: 0; background: #fff; z-index: 1; display: flex; align-items: flex-start; gap: 12px; }
+.dc-img { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; background: var(--warm); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 2rem; overflow: hidden; }
+.dc-img img { width: 100%; height: 100%; object-fit: cover; }
+.dc-titles { flex: 1; }
+.dc-name { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; line-height: 1.1; }
+.dc-sci  { font-size: .82rem; font-style: italic; color: var(--muted); margin-top: 3px; }
+.dc-close { background: var(--warm); border: none; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; font-size: .85rem; color: var(--muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.dc-close:hover { background: var(--border); }
+.dc-body { padding: 16px 22px 22px; }
+.dc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.dc-field { background: var(--cream); border-radius: 8px; padding: 10px 12px; }
+.dc-field .lbl { font-size: .65rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 3px; }
+.dc-field .val { font-size: .84rem; font-weight: 600; }
+.dc-field.full { grid-column: 1/-1; }
+.dc-section { margin-bottom: 14px; }
+.dc-section h4 { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.dc-usage { font-size: .84rem; line-height: 1.6; color: var(--text); background: var(--cream); padding: 12px 14px; border-radius: 8px; border-left: 3px solid var(--accent); }
+.vt-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.vt-chip { padding: 4px 11px; background: var(--warm); border-radius: 6px; font-size: .76rem; font-weight: 600; cursor: pointer; border: 1.5px solid var(--border); transition: all .13s; }
+.vt-chip:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* ADD FORM MODAL */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(44,36,22,.4);
+  z-index: 9500; display: none; align-items: center; justify-content: center;
+  backdrop-filter: blur(2px);
+}
+.modal-overlay.show { display: flex; animation: fadeIn .2s; }
+.modal-card {
+  background: #fff; border-radius: 16px; width: 560px; max-width: 96vw; max-height: 90vh;
+  overflow-y: auto; box-shadow: 0 20px 60px rgba(44,36,22,.3);
+}
+.modal-header { padding: 18px 22px; border-bottom: 1px solid var(--warm); display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: #fff; z-index: 1; }
+.modal-header h2 { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; }
+.modal-body { padding: 18px 22px 22px; }
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: .78rem; font-weight: 600; margin-bottom: 5px; color: var(--text); }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 8px;
+  font-family: var(--font-body); font-size: .82rem; color: var(--text); background: var(--cream); outline: none; transition: border .15s;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent); background: #fff; }
+.form-group textarea { min-height: 80px; resize: vertical; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.checkbox-group { display: flex; flex-wrap: wrap; gap: 6px; }
+.checkbox-group label { display: flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1.5px solid var(--border); border-radius: 6px; cursor: pointer; font-size: .76rem; transition: all .13s; }
+.checkbox-group label:has(input:checked) { background: var(--accent); color: #fff; border-color: var(--accent); }
+.checkbox-group input { width: auto; }
+.form-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--warm); }
+
+/* TOAST */
+.toast {
+  position: fixed; bottom: 24px; right: 24px; background: var(--text); color: var(--cream);
+  padding: 12px 20px; border-radius: 10px; font-size: .82rem; z-index: 99999;
+  box-shadow: 0 6px 20px var(--shadow); transform: translateY(20px); opacity: 0;
+  transition: all .3s; pointer-events: none;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* LEGEND */
+.map-legend {
+  position: absolute; bottom: 28px; left: 14px; z-index: 500;
+  background: rgba(255,255,255,.95); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 14px; font-size: .74rem;
+  box-shadow: 0 3px 12px var(--shadow); min-width: 160px;
+}
+.map-legend h4 { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 7px; }
+.leg-row { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
+.leg-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+.leg-sq  { width: 11px; height: 11px; border-radius: 2px; flex-shrink: 0; }
+
+/* EMPTY STATE */
+.empty { padding: 32px 14px; text-align: center; color: var(--muted); font-size: .82rem; }
+.empty i { font-size: 2rem; margin-bottom: 8px; display: block; opacity: .4; }
+
+/* STATS */
+.stats-row { display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.stat-box { flex: 1; padding: 10px 6px; text-align: center; border-right: 1px solid var(--border); }
+.stat-box:last-child { border-right: none; }
+.stat-val { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; color: var(--accent); line-height: 1; }
+.stat-lbl { font-size: .62rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-top: 2px; }
+
+/* Leaflet popup overrides */
+.leaflet-popup-content-wrapper { border-radius: 10px !important; border: 1px solid var(--border) !important; box-shadow: 0 6px 20px var(--shadow) !important; padding: 0 !important; }
+.leaflet-popup-content { margin: 0 !important; }
+.popup-inner { padding: 12px 14px; font-family: var(--font-body); }
+.popup-inner h3 { font-family: var(--font-display); font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+.popup-inner p  { font-size: .76rem; color: var(--muted); margin-bottom: 6px; }
+.popup-inner .popup-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.popup-inner .popup-tag  { font-size: .67rem; padding: 2px 8px; border-radius: 4px; background: var(--warm); }
+.popup-btn { width: 100%; padding: 7px; background: var(--accent); color: #fff; border: none; border-radius: 6px; font-family: var(--font-body); font-size: .76rem; font-weight: 600; cursor: pointer; transition: background .13s; }
+.popup-btn:hover { background: #3d6649; }
+
+@media(max-width:768px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
+  .sidebar { grid-row: 3; max-height: 40vh; }
+  #map { grid-column: 1; }
+  .detail-card { width: 96vw; }
+  .header-actions { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+<!-- ══ HEADER ══ -->
+<header>
+  <div class="header-brand">
+    <span class="brand-icon">🌿</span>
+    <div class="brand-text">
+      <h1>Cây Dược Liệu Đồng Tháp Mười</h1>
+      <p>Cơ sở dữ liệu phân bố · Khảo sát 2024–2025</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-ghost btn-sm" onclick="exportCSV()"><i class="fa fa-download"></i> Xuất CSV</button>
+    <button class="btn btn-accent btn-sm" onclick="openAddModal()"><i class="fa fa-plus"></i> Thêm loài mới</button>
+  </div>
+</header>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+  <div class="sidebar-tabs">
+    <button class="tab-btn active" onclick="switchTab('loai',this)">🌱 Loài</button>
+    <button class="tab-btn" onclick="switchTab('vitri',this)">📍 Vị trí</button>
+    <button class="tab-btn" onclick="switchTab('to_chuc',this)">🏛 Tổ chức</button>
+    <button class="tab-btn" onclick="switchTab('layers',this)">🗂 Lớp</button>
+  </div>
+
+  <!-- Tab: Loài -->
+  <div class="tab-panel active" id="tab-loai">
+    <div class="stats-row">
+      <div class="stat-box"><div class="stat-val" id="stat-loai">54</div><div class="stat-lbl">Loài</div></div>
+      <div class="stat-box"><div class="stat-val">10</div><div class="stat-lbl">Vị trí</div></div>
+      <div class="stat-box"><div class="stat-val">6</div><div class="stat-lbl">Nhóm CD</div></div>
+      <div class="stat-box"><div class="stat-val">30</div><div class="stat-lbl">Họ TV</div></div>
+    </div>
+    <div class="search-wrap">
+      <input class="search-input" id="searchInput" type="text" placeholder="Tìm tên loài hoặc tên khoa học…" oninput="onSearch()" autocomplete="off">
+      <i class="fa fa-search search-icon"></i>
+      <div class="autocomplete-list" id="acList"></div>
+    </div>
+    <div class="filter-wrap" id="filterChips"></div>
+    <div id="speciesList" style="flex:1;overflow-y:auto;"></div>
+  </div>
+
+  <!-- Tab: Vị trí -->
+  <div class="tab-panel" id="tab-vitri">
+    <div id="vtList" style="flex:1;overflow-y:auto;"></div>
+  </div>
+
+  <!-- Tab: Tổ chức -->
+  <div class="tab-panel" id="tab-to_chuc">
+    <div id="orgList" style="flex:1;overflow-y:auto;"></div>
+  </div>
+
+  <!-- Tab: Layers -->
+  <div class="tab-panel layer-panel" id="tab-layers">
+    <div class="layer-item active" id="layer-vt-item">
+      <span class="layer-icon">📍</span>
+      <div class="layer-label"><div class="layer-name">Vị trí khảo sát</div><div class="layer-desc">10 điểm thực địa có ô mẫu</div></div>
+      <label class="layer-toggle"><input type="checkbox" id="chk-vt" checked onchange="toggleMapLayer('vt',this)"><span class="layer-slider"></span></label>
+    </div>
+    <div class="layer-item active" id="layer-org-item">
+      <span class="layer-icon">🏛</span>
+      <div class="layer-label"><div class="layer-name">Tổ chức / KBT</div><div class="layer-desc">Khu bảo tồn, viện nghiên cứu</div></div>
+      <label class="layer-toggle"><input type="checkbox" id="chk-org" checked onchange="toggleMapLayer('org',this)"><span class="layer-slider"></span></label>
+    </div>
+    <div class="layer-item active" id="layer-sp-item">
+      <span class="layer-icon">🌿</span>
+      <div class="layer-label"><div class="layer-name">Loài dược liệu</div><div class="layer-desc">Vị trí phân bố theo ô mẫu</div></div>
+      <label class="layer-toggle"><input type="checkbox" id="chk-sp" checked onchange="toggleMapLayer('sp',this)"><span class="layer-slider"></span></label>
+    </div>
+    <div style="margin-top:8px;padding:12px;background:var(--cream);border-radius:8px;font-size:.78rem;color:var(--muted);">
+      <b style="color:var(--text);">Chú giải nhóm công dụng</b><br><br>
+      <div style="display:flex;flex-direction:column;gap:5px;">
+        <div style="display:flex;align-items:center;gap:7px;"><span style="width:10px;height:10px;border-radius:50%;background:#FF8C00;display:inline-block"></span>Kháng khuẩn / Kháng viêm</div>
+        <div style="display:flex;align-items:center;gap:7px;"><span style="width:10px;height:10px;border-radius:50%;background:#DC143C;display:inline-block"></span>Tim mạch / Bổ máu</div>
+        <div style="display:flex;align-items:center;gap:7px;"><span style="width:10px;height:10px;border-radius:50%;background:#228B22;display:inline-block"></span>Tiêu hóa / Gan / Thận</div>
+        <div style="display:flex;align-items:center;gap:7px;"><span style="width:10px;height:10px;border-radius:50%;background:#8B5E3C;display:inline-block"></span>Thần kinh / An thần</div>
+        <div style="display:flex;align-items:center;gap:7px;"><span style="width:10px;height:10px;border-radius:50%;background:#008B8B;display:inline-block"></span>Da liễu / Cầm máu</div>
+        <div style="display:flex;align-items:center;gap:7px;"><span style="width:10px;height:10px;border-radius:50%;background:#1E90FF;display:inline-block"></span>Hô hấp / Cảm cúm</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ══ MAP ══ -->
+<div id="map"></div>
+</div>
+
+<!-- ══ LEGEND FLOAT ══ -->
+<div class="map-legend" id="mapLegend">
+  <h4>Ký hiệu bản đồ</h4>
+  <div class="leg-row"><div class="leg-sq" style="background:#4A7C59"></div> Vị trí khảo sát</div>
+  <div class="leg-row"><div class="leg-sq" style="background:#5B4A8A"></div> Tổ chức / KBT</div>
+  <div class="leg-row"><div class="leg-dot" style="background:#666"></div> Loài dược liệu</div>
+</div>
+
+<!-- ══ DETAIL CARD ══ -->
+<div class="detail-overlay" id="detailOverlay">
+  <div class="detail-card" id="detailCard"></div>
+</div>
+
+<!-- ══ ADD MODAL ══ -->
+<div class="modal-overlay" id="addModal" onclick="closeAddModal(event)">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>Thêm loài mới</h2>
+      <button class="dc-close" onclick="closeAddModalDirect()"><i class="fa fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Tên Việt Nam *</label><input type="text" id="f-ten" placeholder="Ví dụ: Rau má"></div>
+        <div class="form-group"><label>Tên khoa học *</label><input type="text" id="f-sci" placeholder="Centella asiatica"></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Họ thực vật</label><input type="text" id="f-ho" placeholder="Apiaceae"></div>
+        <div class="form-group"><label>Nhóm công dụng</label>
+          <select id="f-nhom">
+            <option value="1">Nhóm 1 – Kháng khuẩn / Kháng viêm</option>
+            <option value="2">Nhóm 2 – Tim mạch / Bổ máu</option>
+            <option value="3" selected>Nhóm 3 – Tiêu hóa / Gan / Thận</option>
+            <option value="4">Nhóm 4 – Thần kinh / An thần</option>
+            <option value="5">Nhóm 5 – Da liễu / Cầm máu</option>
+            <option value="6">Nhóm 6 – Hô hấp / Cảm cúm</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label>Công dụng chính</label><textarea id="f-congdung" placeholder="Mô tả công dụng, bộ phận dùng, cách dùng..."></textarea></div>
+      <div class="form-group"><label>URL hình ảnh</label><input type="text" id="f-img" placeholder="https://... (để trống sẽ dùng hình mặc định)"></div>
+      <div class="form-group">
+        <label>Vị trí xuất hiện (chọn một hoặc nhiều)</label>
+        <div class="checkbox-group" id="vtCheckboxes"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-outline" onclick="closeAddModalDirect()">Hủy</button>
+        <button class="btn btn-accent" onclick="saveNewSpecies()"><i class="fa fa-save"></i> Lưu loài mới</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════
+const NHOM = {
+  1:{label:'Kháng khuẩn / Kháng viêm', color:'#FF8C00'},
+  2:{label:'Tim mạch / Bổ máu',         color:'#DC143C'},
+  3:{label:'Tiêu hóa / Gan / Thận',     color:'#228B22'},
+  4:{label:'Thần kinh / An thần',        color:'#8B5E3C'},
+  5:{label:'Da liễu / Cầm máu',          color:'#008B8B'},
+  6:{label:'Hô hấp / Cảm cúm',           color:'#1E90FF'},
+};
+
+const VT_DATA = [
+  {ma:'VT01', ten:'Vùng Tràm Chim – Đồng Tháp', lat:10.72663, lon:106.08425, sinh_canh:'Rừng tràm nguyên sinh + đồng cỏ ngập nước', tinh:'Đồng Tháp'},
+  {ma:'VT02', ten:'ĐTM – Long An (rừng tràm)',  lat:10.58755, lon:105.61340, sinh_canh:'Rừng tràm thứ sinh + đồng cỏ phèn', tinh:'Long An'},
+  {ma:'VT03', ten:'Ven sông Tiền – Đồng Tháp',  lat:10.53574, lon:106.14520, sinh_canh:'Bãi bồi ven sông + đất ngập lợ', tinh:'Đồng Tháp'},
+  {ma:'VT04', ten:'KBT sinh thái ĐTM – TG',     lat:10.65505, lon:105.95841, sinh_canh:'Bãi bồi sen-súng + rừng tràm ngọt', tinh:'Tiền Giang'},
+  {ma:'VT05', ten:'Vùng ngập Hậu Nghĩa – LA',   lat:10.77025, lon:105.74308, sinh_canh:'Đồng cỏ ngập phèn + rừng tràm thứ sinh', tinh:'Long An'},
+  {ma:'VT06', ten:'ĐTM Mộc Hóa – Long An',      lat:10.67959, lon:105.56652, sinh_canh:'Đồng cỏ phèn + tràm thứ sinh', tinh:'Long An'},
+  {ma:'VT07', ten:'Vùng ngập Bình Định – LA',   lat:10.63627, lon:105.78032, sinh_canh:'Đồng cỏ ngập + thảm thực vật ven kênh', tinh:'Long An'},
+  {ma:'VT08', ten:'Kênh Dương Văn Dương – TG',  lat:10.51868, lon:105.94736, sinh_canh:'Thảm TV ven kênh + bãi bồi phù sa', tinh:'Tiền Giang'},
+  {ma:'VT09', ten:'Láng Sen – Long An (Ramsar)', lat:10.73889, lon:105.83750, sinh_canh:'Rừng tràm nguyên sinh + đồng cỏ ngập ngọt', tinh:'Long An'},
+  {ma:'VT10', ten:'ĐTM phía Nam TG – Kênh 28',  lat:10.49167, lon:105.70000, sinh_canh:'Đồng cỏ năng + tràm + thảm ven kênh', tinh:'Tiền Giang'},
+];
+
+const ORG_DATA = [
+  {ten:'VQG Tràm Chim', loai:'KBT/VQG', lat:10.7450, lon:106.0750, tinh:'Đồng Tháp', mo_ta:'Khu Ramsar thứ 4 Việt Nam (2012). 7.313 ha rừng tràm nguyên sinh, 130+ loài thực vật.', dt:'7.313 ha'},
+  {ten:'KBT ĐNN Láng Sen', loai:'KBT/VQG', lat:10.7380, lon:105.8370, tinh:'Long An', mo_ta:'Khu Ramsar thứ 7 Việt Nam (2015). 5.030 ha, bảo tồn sen, súng, tràm gió đặc trưng ĐTM.', dt:'5.030 ha'},
+  {ten:'Trung tâm NC Dược liệu ĐTM', loai:'NC & SX', lat:10.4600, lon:105.6300, tinh:'Đồng Tháp', mo_ta:'Nghiên cứu, bảo tồn và phát triển dược liệu vùng ĐTM. Trồng GACP 90+ loài gen quý.', dt:'>1.000 ha'},
+  {ten:'Viện Sinh thái ĐBSCL', loai:'Đào tạo & NC', lat:10.0330, lon:105.7830, tinh:'Cần Thơ', mo_ta:'Nghiên cứu sinh thái, đa dạng sinh học và thực vật dược liệu đồng bằng sông Cửu Long.', dt:'—'},
+  {ten:'HTX Dược liệu Cao Lãnh', loai:'SX & Kinh doanh', lat:10.4650, lon:105.6400, tinh:'Đồng Tháp', mo_ta:'Hợp tác xã chuyên trồng, sơ chế và phân phối các loài dược liệu bản địa vùng ĐTM.', dt:'~50 ha'},
+  {ten:'KBT Sinh thái ĐTM – TG', loai:'KBT/VQG', lat:10.4430, lon:105.9680, tinh:'Tiền Giang', mo_ta:'Bảo tồn thực vật đặc trưng đất ngập phèn ĐTM. Thành lập 2000, 107 ha.', dt:'107 ha'},
+  {ten:'"Rừng thuốc" Mộc Hóa', loai:'NC & SX', lat:10.7248, lon:106.0851, tinh:'Long An', mo_ta:'Công ty CP NC Bảo tồn & Phát triển Dược liệu ĐTM. >90 loài gen dược liệu quý. Đạt chuẩn GACP.', dt:'>1.000 ha'},
+  {ten:'Imexpharm Cao Lãnh', loai:'SX & Kinh doanh', lat:10.4568, lon:105.6330, tinh:'Đồng Tháp', mo_ta:'Doanh nghiệp dược phẩm hàng đầu ĐTM. EU-GMP. Thu mua, chế biến dược liệu nguyên liệu vùng ĐTM.', dt:'—'},
+];
+
+let SPECIES_DATA = [
+  {id:1,ten:'Xuyên tâm liên',sci:'Andrographis paniculata (Burm.f.) Nees',ho:'Acanthaceae',dang:'C',nhom:1,congdung:'Andrographolide kháng virus cúm, kháng khuẩn mạnh; thanh nhiệt, giải độc; hỗ trợ điều trị cảm cúm, sốt xuất huyết; tăng miễn dịch; bảo vệ gan; hạ đường huyết; nghiên cứu điều trị COVID-19.',img:'🌿',vt:['VT04','VT07','VT09']},
+  {id:2,ten:'Bình bát nước',sci:'Annona glabra L.',ho:'Annonaceae',dang:'GN',nhom:1,congdung:'Hạt chứa acetogenin diệt ký sinh trùng đường ruột; lá trị tiểu đường type 2; vỏ cây kháng khuẩn gram dương; quả xanh sắc uống trị tiêu chảy; acetogenin ức chế tế bào ung thư.',img:'🌿',vt:[]},
+  {id:3,ten:'Rau má',sci:'Centella asiatica (L.) Urb.',ho:'Apiaceae',dang:'C',nhom:3,congdung:'Thanh nhiệt, giải độc gan; làm lành vết thương, kích thích tái tạo collagen; tăng tuần hoàn máu não; trị suy nhược thần kinh; asiaticoside kháng viêm; dùng trị chàm, sẹo lồi; tăng cường trí nhớ.',img:'🌿',vt:['VT03','VT04','VT06','VT07','VT08','VT10']},
+  {id:4,ten:'Đinh lăng',sci:'Polyscias fruticosa (L.) Harms',ho:'Araliaceae',dang:'B',nhom:2,congdung:'Bổ khí huyết, tăng cường thể lực như nhân sâm nhiệt đới; chống stress oxy hóa; lá trị mề đay, dị ứng; rễ bổ thận; saponin triterpenoid kích thích miễn dịch; giúp phục hồi sức lực sau ốm.',img:'🌿',vt:['VT02']},
+  {id:5,ten:'Dừa nước',sci:'Nypa fruticans Wurmb',ho:'Arecaceae',dang:'Cọ',nhom:3,congdung:'Nước nhựa hạ sốt, giải khát, bổ điện giải; lá trị tiêu chảy, kiết lỵ; rễ cầm máu; hỗ trợ điều trị tiểu đường; trái non nấu cháo bổ tỳ vị; nhựa lên men thành nước uống chống oxy hóa.',img:'🌿',vt:['VT01','VT03','VT04','VT05','VT07','VT08','VT09','VT10']},
+  {id:6,ten:'Ngải cứu',sci:'Artemisia vulgaris L.',ho:'Asteraceae',dang:'C',nhom:5,congdung:'Điều kinh, trị đau bụng kinh, cầm máu tử cung; ấm dạ dày, trị đau bụng do lạnh; chữa viêm khớp, đau nhức xương khớp; kháng nấm Candida, kháng khuẩn; trị suy nhược, thiếu máu.',img:'🌿',vt:['VT01','VT02','VT04','VT06','VT09','VT10']},
+  {id:7,ten:'Xương sông',sci:'Blumea lanceolaria (Roxb.) Druce',ho:'Asteraceae',dang:'B',nhom:6,congdung:'Trị cảm cúm, viêm họng, viêm phế quản; giải cảm hàn, hạ sốt; hỗ trợ tiêu hóa, đầy hơi; tinh dầu borneol kháng khuẩn, kháng nấm; lá gói bánh có mùi thơm đặc trưng.',img:'🌿',vt:[]},
+  {id:8,ten:'Cỏ lào',sci:'Chromolaena odorata (L.) R.M.King & H.Rob.',ho:'Asteraceae',dang:'B',nhom:5,congdung:'Cầm máu vết thương cực nhanh (đắp lá tươi); kháng khuẩn mạnh (Staphylococcus, E. coli); trị vết loét, mụn mủ, hoại thư nhẹ; tinh dầu trừ sâu, muỗi.',img:'🌿',vt:['VT05','VT08']},
+  {id:9,ten:'Nhọ nồi',sci:'Eclipta alba (L.) Hassk.',ho:'Asteraceae',dang:'C',nhom:5,congdung:'Bổ gan thận; trị rụng tóc, hói đầu; cầm máu hiệu quả; kháng viêm da, eczema, vẩy nến; hỗ trợ điều trị viêm gan; flavonoid chống oxy hóa mạnh.',img:'🌿',vt:['VT01','VT02','VT03','VT07']},
+  {id:10,ten:'Cỏ mực',sci:'Eclipta prostrata (L.) L.',ho:'Asteraceae',dang:'C',nhom:2,congdung:'Cầm máu nội và ngoại (chảy máu cam, ho ra máu, tiểu ra máu); bổ thận âm, đen tóc; trị viêm gan mãn tính, vàng da; kháng viêm gan B; giảm cholesterol; ecliptine kháng u bướu.',img:'🌿',vt:['VT01','VT04','VT05','VT09','VT10']},
+  {id:11,ten:'Bồ công anh',sci:'Lactuca indica L.',ho:'Asteraceae',dang:'C',nhom:1,congdung:'Thanh nhiệt giải độc mạnh; trị mụn nhọt, áp xe, viêm tuyến vú cấp; lợi sữa cho sản phụ; kháng khuẩn Staphylococcus; trị viêm đường tiết niệu; hạ nhiệt.',img:'🌿',vt:['VT01','VT02','VT03','VT06','VT07','VT09']},
+  {id:12,ten:'Cúc tần',sci:'Pluchea indica (L.) Less.',ho:'Asteraceae',dang:'B',nhom:6,congdung:'Trị cảm cúm, sốt, nhức đầu; chữa sốt xuất huyết; thông tiểu; trị phong tê thấp, đau nhức xương khớp; tinh dầu kháng khuẩn; lá nấu xông giải cảm hàn.',img:'🌿',vt:['VT02','VT04']},
+  {id:13,ten:'Thơm (Dứa)',sci:'Ananas comosus (L.) Merr.',ho:'Bromeliaceae',dang:'C',nhom:3,congdung:'Bromelain tiêu protein, kháng viêm, giảm sưng phù; hỗ trợ tiêu hóa; tăng miễn dịch; lợi tiểu, thanh nhiệt; trị ho, viêm họng; vitamin C cao kháng oxy hóa.',img:'🌿',vt:[]},
+  {id:14,ten:'Mù u',sci:'Calophyllum inophyllum L.',ho:'Calophyllaceae',dang:'GL',nhom:5,congdung:'Dầu hạt trị ghẻ lở, viêm da, nấm da; nhựa cây kháng viêm, giảm đau thần kinh; lá trị đau nhức xương khớp, phong thấp; calophyllolide có hoạt tính kháng HIV, nghiên cứu chống ung thư.',img:'🌿',vt:['VT02','VT03','VT06','VT09','VT10']},
+  {id:15,ten:'Lưỡi mèo',sci:'Tradescantia spathacea Sw.',ho:'Commelinaceae',dang:'C',nhom:6,congdung:'Trị ho, viêm họng; thanh nhiệt giải độc; lá sắc uống trị lỵ, tiêu chảy; kháng viêm; anthocyanin kháng oxy hóa; dùng đắp ngoài trị viêm da.',img:'🌿',vt:['VT01','VT03','VT06','VT08','VT10']},
+  {id:16,ten:'Mía dò đỏ',sci:'Costus woodsonii Maas',ho:'Costaceae',dang:'C',nhom:1,congdung:'Kháng khuẩn và chống oxy hóa; trị viêm da, mụn nhọt; lợi tiểu; saponin kháng nấm; y học dân gian một số nước dùng trị sốt.',img:'🌿',vt:['VT01','VT02','VT05','VT07','VT08','VT09']},
+  {id:17,ten:'Mướp đắng',sci:'Momordica charantia L.',ho:'Cucurbitaceae',dang:'DL',nhom:3,congdung:'Hạ đường huyết mạnh (charantin, polypeptide-p tương tự insulin); kháng virus cúm, kháng khuẩn; tăng miễn dịch; trị sốt xuất huyết; kháng oxy hóa; hỗ trợ điều trị béo phì.',img:'🌿',vt:['VT02','VT04','VT08']},
+  {id:18,ten:'Cỏ năng (Năn ngọt)',sci:'Eleocharis dulcis (Burm.f.) Trin. ex Hensch.',ho:'Cyperaceae',dang:'C',nhom:3,congdung:'Củ lợi tiểu, thanh nhiệt, giải khát; trị sốt cao, viêm đường tiết niệu; chứa tinh bột, khoáng, chống oxy hóa; giải độc rượu; hỗ trợ điều trị cao huyết áp.',img:'🌿',vt:['VT01','VT07','VT08','VT10']},
+  {id:19,ten:'Năn tượng',sci:'Scirpus grossus L.f.',ho:'Cyperaceae',dang:'C',nhom:3,congdung:'Rễ lợi tiểu, trị phù nề; thân lá cầm máu vết thương; trị sỏi thận, sỏi bàng quang; thanh nhiệt hạ sốt; đặc trưng vùng ngập nước ĐTM; saponin kháng khuẩn nhẹ.',img:'🌿',vt:['VT01','VT02','VT03','VT04','VT05','VT06','VT07','VT10']},
+  {id:20,ten:'Kim tiền thảo',sci:'Desmodium styracifolium (Osbeck) Merr.',ho:'Fabaceae',dang:'C',nhom:3,congdung:'Lợi mật, lợi tiểu mạnh; tan sỏi thận và sỏi mật (flavonoid chelate calcium); trị viêm đường tiết niệu, viêm bàng quang; giảm viêm gan, bảo vệ tế bào gan; thanh nhiệt giải độc; bài thuốc dân gian phổ biến nhất vùng ĐTM.',img:'🌿',vt:['VT01','VT03','VT05','VT06','VT07','VT08','VT10']},
+  {id:21,ten:'Đậu ván trắng',sci:'Lablab purpureus (L.) Sweet',ho:'Fabaceae',dang:'DL',nhom:3,congdung:'Bổ tỳ vị, hỗ trợ tiêu hóa; giải nắng nhiệt, hạ sốt say nắng; trị tiêu chảy mùa hè; giải độc cá, giải rượu; protein cao bổ dưỡng; lectin trong hạt có hoạt tính kháng virus.',img:'🌿',vt:['VT07','VT08','VT09']},
+  {id:22,ten:'Trinh nữ (Cây xấu hổ)',sci:'Mimosa pudica L.',ho:'Fabaceae',dang:'Bnhỏ',nhom:4,congdung:'An thần, trị mất ngủ; giảm ho, viêm phế quản mãn tính; cầm máu vết thương; kháng viêm, giảm đau thần kinh; trị đau thần kinh tọa; mimosine kháng khuẩn.',img:'🌿',vt:['VT03','VT06']},
+  {id:23,ten:'Me nước (Rau nhút)',sci:'Neptunia oleracea Lour.',ho:'Fabaceae',dang:'C',nhom:3,congdung:'Trị tiêu chảy, kiết lỵ; kháng khuẩn đường ruột; hạ sốt; lợi tiểu; thanh nhiệt; rau ăn được giàu dinh dưỡng; đặc sản vùng sông nước Đồng Tháp Mười.',img:'🌿',vt:['VT02','VT09']},
+  {id:24,ten:'Muồng trâu',sci:'Senna alata (L.) Roxb.',ho:'Fabaceae',dang:'B',nhom:5,congdung:'Trị nấm da, ghẻ lở đặc hiệu (anthraquinone diệt Trichophyton); kháng nấm Candida; nhuận tràng, trị táo bón; lá tươi đắp trị hắc lào, lang ben; ức chế vi khuẩn lao.',img:'🌿',vt:['VT05','VT07','VT10']},
+  {id:25,ten:'Điền thanh',sci:'Sesbania sesban (L.) Merr.',ho:'Fabaceae',dang:'GN',nhom:3,congdung:'Lá trị tiêu chảy, sốt; vỏ cây kháng khuẩn gram dương; rễ bổ máu, trị thiếu máu; cây phân xanh cải tạo đất vùng ngập; saponin trong vỏ hạt.',img:'🌿',vt:['VT02','VT07','VT09','VT10']},
+  {id:26,ten:'Kinh giới',sci:'Elsholtzia ciliata (Thunb.) Hyl.',ho:'Lamiaceae',dang:'C',nhom:6,congdung:'Giải cảm, hạ sốt; cầm máu ngoài da; trị mụn nhọt, dị ứng da; kháng khuẩn, kháng nấm; tinh dầu trừ sâu; trị đau bụng kinh nhẹ.',img:'🌿',vt:[]},
+  {id:27,ten:'Húng quế',sci:'Ocimum basilicum L.',ho:'Lamiaceae',dang:'C',nhom:1,congdung:'Tinh dầu eugenol, linalool kháng khuẩn, kháng nấm mạnh; trị cảm cúm, viêm họng; hỗ trợ tiêu hóa, đầy hơi; kháng oxy hóa; chống trầm cảm nhẹ; tinh dầu đuổi muỗi hiệu quả.',img:'🌿',vt:['VT05']},
+  {id:28,ten:'Tía tô',sci:'Perilla frutescens (L.) Britton',ho:'Lamiaceae',dang:'C',nhom:6,congdung:'Giải cảm, hạ sốt hiệu quả; trị ho, viêm họng, viêm phế quản; hỗ trợ tiêu hóa, đầy hơi; kháng dị ứng (rosmarinic acid ức chế histamine); omega-3 trong hạt; trị nôn nghén thai kỳ.',img:'🌿',vt:[]},
+  {id:29,ten:'Bần chua',sci:'Sonneratia caseolaris (L.) Engl.',ho:'Lythraceae',dang:'GL',nhom:1,congdung:'Vỏ cây chứa tanin cầm máu, trị vết thương hở; rễ thở kháng khuẩn; quả chua giải khát, hạ sốt; dân gian trị tiêu chảy, kiết lỵ; hỗ trợ điều trị vàng da.',img:'🌿',vt:['VT01','VT02','VT03','VT06','VT08','VT09','VT10']},
+  {id:30,ten:'Tra lâm vồ',sci:'Hibiscus tiliaceus L.',ho:'Malvaceae',dang:'GN',nhom:6,congdung:'Lá hoa trị viêm họng, ho mãn tính; vỏ cây cầm máu, trị kiết lỵ; lợi tiểu, trị phù; hoa có hoạt tính hạ sốt; chứa flavonoid kháng oxy hóa.',img:'🌿',vt:['VT04']},
+  {id:31,ten:'Ké hoa đào',sci:'Urena lobata L.',ho:'Malvaceae',dang:'Bnhỏ',nhom:1,congdung:'Kháng viêm, giải độc; trị viêm khớp dạng thấp; lợi tiểu, trị viêm đường tiết niệu; kháng khuẩn gram dương; kaempferol, quercetin ức chế COX-2 kháng viêm.',img:'🌿',vt:['VT06','VT09','VT10']},
+  {id:32,ten:'Dâu tằm',sci:'Morus alba L.',ho:'Moraceae',dang:'G',nhom:6,congdung:'Lá trị ho, cảm mạo, sốt; vỏ rễ lợi tiểu, trị phù; cành trị tê thấp, đau nhức xương; quả bổ huyết, trị thiếu máu, mất ngủ; anthocyanin trong quả kháng oxy hóa mạnh.',img:'🌿',vt:[]},
+  {id:33,ten:'Tràm trà',sci:'Melaleuca alternifolia (Maiden & Betche) Cheel',ho:'Myrtaceae',dang:'G',nhom:5,congdung:'Terpinen-4-ol kháng khuẩn, kháng nấm, kháng virus phổ rộng; trị mụn trứng cá, nấm móng; kháng MRSA; trị viêm da, ghẻ lở; WHO công nhận dùng ngoài da.',img:'🌿',vt:['VT01','VT02','VT04']},
+  {id:34,ten:'Tràm gió',sci:'Melaleuca cajuputi Powell',ho:'Myrtaceae',dang:'G',nhom:6,congdung:'Tinh dầu cineole 1,8 kháng khuẩn, kháng virus mạnh; trị cảm cúm, viêm đường hô hấp; giảm đau nhức cơ xương; đuổi côn trùng; trị viêm da, ngứa ngáy; thông mũi nghẹt; đặc sản tinh dầu ĐTM.',img:'🌿',vt:['VT01','VT02','VT03','VT04','VT05','VT06','VT07','VT09','VT10']},
+  {id:35,ten:'Ổi',sci:'Psidium guajava L.',ho:'Myrtaceae',dang:'GN',nhom:3,congdung:'Lá trị tiêu chảy, kiết lỵ mạnh (tanin kết tủa protein vi khuẩn); kháng khuẩn E. coli, Salmonella; vỏ cây trị viêm ruột; vitamin C cao; quercetin kháng oxy hóa; hạ đường huyết.',img:'🌿',vt:[]},
+  {id:36,ten:'Sen',sci:'Nelumbo nucifera Gaertn.',ho:'Nelumbonaceae',dang:'C',nhom:4,congdung:'Hạt sen an thần, hỗ trợ tim mạch; lá hạ sốt, giải độc, cầm máu; nhị hoa cầm máu, trị di tinh; rễ thanh nhiệt, trị tiêu chảy; tâm sen trị mất ngủ, an thần; bổ tỳ vị.',img:'🌿',vt:['VT03','VT04','VT05','VT06','VT08','VT09','VT10']},
+  {id:37,ten:'Súng trắng',sci:'Nymphaea pubescens Willd.',ho:'Nymphaeaceae',dang:'C',nhom:4,congdung:'Hoa, lá an thần, hạ nhiệt; rễ bổ thận, chữa đái tháo đường; lá đắp trị viêm da, ngứa ngáy; trị mất ngủ, suy nhược thần kinh; alkaloid nymphaine an thần; trị tim hồi hộp, lo âu.',img:'🌿',vt:['VT03','VT04','VT06','VT09']},
+  {id:38,ten:'Rau dừa nước',sci:'Ludwigia adscendens (L.) H.Hara',ho:'Onagraceae',dang:'C',nhom:3,congdung:'Thanh nhiệt, lợi tiểu; trị sốt, viêm đường tiết niệu; kháng khuẩn E. coli; chữa bỏng nhẹ; trị tiêu chảy mùa hè; flavonoid kháng viêm; rau ăn được giải nhiệt mùa hè.',img:'🌿',vt:['VT01','VT03','VT06','VT10']},
+  {id:39,ten:'Dây cứt quạ (Me đất)',sci:'Oxalis corniculata L.',ho:'Oxalidaceae',dang:'C',nhom:5,congdung:'Thanh nhiệt, lợi tiểu; trị bỏng, viêm da tiếp xúc; kháng khuẩn, kháng nấm Candida; trị tiêu chảy, kiết lỵ nhẹ; acid oxalic giải độc kim loại nhẹ; trị miệng lở loét.',img:'🌿',vt:['VT02','VT03','VT10']},
+  {id:40,ten:'Lạc tiên (Nhãn lồng)',sci:'Passiflora foetida L.',ho:'Passifloraceae',dang:'DL',nhom:4,congdung:'An thần mạnh (chrysin, vitexin), trị mất ngủ, lo âu; hỗ trợ hạ huyết áp nhẹ; chống co giật; trị tim hồi hộp; kháng khuẩn, kháng nấm; giảm đau; lá dùng thay valium trong y học dân gian.',img:'🌿',vt:['VT03','VT10']},
+  {id:41,ten:'Chó đẻ thân xanh',sci:'Phyllanthus amarus Schumach. & Thonn.',ho:'Phyllanthaceae',dang:'C',nhom:3,congdung:'Trị viêm gan B mãn tính (phyllanthin ức chế HBsAg); lợi tiểu, tan sỏi thận, sỏi mật; hạ đường huyết; kháng virus HIV; kháng khuẩn, kháng nấm; bảo vệ gan; hạ huyết áp nhẹ.',img:'🌿',vt:['VT01','VT03','VT09']},
+  {id:42,ten:'Lá lốt',sci:'Piper lolot C.DC.',ho:'Piperaceae',dang:'Bthảo',nhom:5,congdung:'Trị đau nhức xương khớp, phong thấp; kháng khuẩn, kháng viêm; alkaloid piperlonguminine ức chế COX; trị bàn tay bàn chân ra mồ hôi; hỗ trợ điều trị gout; ấm dạ dày.',img:'🌿',vt:['VT10']},
+  {id:43,ten:'Nhân trần',sci:'Adenosma caeruleum R.Br.',ho:'Plantaginaceae',dang:'C',nhom:3,congdung:'Trị vàng da, viêm gan (adenosmin bảo vệ tế bào gan); lợi mật mạnh; thanh nhiệt giải độc; trị sốt xuất huyết; lợi tiểu; hỗ trợ điều trị xơ gan nhẹ; bài thuốc cổ truyền trị bệnh gan phổ biến nhất miền Nam.',img:'🌿',vt:['VT01','VT02','VT05','VT06','VT09']},
+  {id:44,ten:'Sả',sci:'Cymbopogon citratus (DC.) Stapf',ho:'Poaceae',dang:'C',nhom:1,congdung:'Tinh dầu citral kháng khuẩn, kháng nấm phổ rộng; trị đau bụng, đầy hơi, tiêu chảy; hạ sốt, giảm đau đầu; đuổi muỗi; hạ cholesterol; kháng oxy hóa; giảm lo âu; trị viêm da.',img:'🌿',vt:['VT04','VT05','VT06','VT07']},
+  {id:45,ten:'Cỏ tranh',sci:'Imperata cylindrica (L.) Raeusch.',ho:'Poaceae',dang:'C',nhom:3,congdung:'Rễ lợi tiểu mạnh, trị phù nề, thận viêm; cầm máu (ho ra máu, tiểu ra máu, chảy máu cam); hạ sốt, thanh nhiệt; trị viêm đường tiết niệu; cylindrin kháng khuẩn.',img:'🌿',vt:['VT02','VT03','VT04','VT05','VT06','VT09','VT10']},
+  {id:46,ten:'Hà thủ ô đỏ',sci:'Fallopia multiflora (Thunb.) Haraldson',ho:'Polygonaceae',dang:'DL',nhom:2,congdung:'Bổ gan thận, bổ huyết, đen tóc; trị suy nhược, thiếu máu; chống lão hóa; hỗ trợ điều trị mỡ máu cao; an thần, ngủ ngon; tăng cường miễn dịch; trị đau lưng, gối do thận hư.',img:'🌿',vt:['VT03','VT04','VT05','VT06','VT07']},
+  {id:47,ten:'Lục bình (Bèo cái)',sci:'Eichhornia crassipes (Mart.) Solms',ho:'Pontederiaceae',dang:'C',nhom:5,congdung:'Lá trị viêm da, ngứa ngáy (dùng ngoài đắp); toàn cây kháng khuẩn nhẹ; thanh nhiệt; hoa và lá chứa flavonoid kháng oxy hóa; y học dân gian trị sốt; hấp phụ kim loại nặng trong nước.',img:'🌿',vt:['VT04','VT05','VT07','VT08','VT10']},
+  {id:48,ten:'Nhàu',sci:'Morinda citrifolia L.',ho:'Rubiaceae',dang:'GN',nhom:2,congdung:'Hạ huyết áp (scopoletin); tăng miễn dịch (damnacanthal kích thích tế bào T); kháng khuẩn, kháng nấm phổ rộng; trị tiểu đường type 2; giảm đau; rễ trị táo bón; quả chín dùng trị ung thư (nghiên cứu).',img:'🌿',vt:['VT04','VT08','VT09','VT10']},
+  {id:49,ten:'Diếp cá',sci:'Houttuynia cordata Thunb.',ho:'Saururaceae',dang:'C',nhom:1,congdung:'Kháng khuẩn, kháng virus mạnh (decanoyl acetaldehyde); trị viêm phổi, viêm phế quản, viêm amidan; thanh nhiệt giải độc; trị trĩ, táo bón; kháng virus SARS; trị viêm đường tiết niệu.',img:'🌿',vt:['VT01','VT03','VT04','VT06']},
+  {id:50,ten:'Bách bộ',sci:'Stemona tuberosa Lour.',ho:'Stemonaceae',dang:'DL',nhom:6,congdung:'Trị ho mãn tính, lao phổi, ho gà (stemonine ức chế trung khu ho); diệt ký sinh trùng đường ruột (giun, sán kim, rận, chí); kháng khuẩn lao; trị ngứa ngoài da; dùng ngoài và trong.',img:'🌿',vt:['VT01','VT03','VT05']},
+  {id:51,ten:'Thuốc dòi',sci:'Pouzolzia zeylanica (L.) Benn.',ho:'Urticaceae',dang:'C',nhom:1,congdung:'Trị rắn cắn, côn trùng đốt (giải nọc độc); kháng viêm mạnh; trị mụn nhọt, áp xe, vết thương nhiễm khuẩn; cầm máu; trị tiêu chảy; dân gian dùng đắp chữa rắn cắn ngay tại chỗ.',img:'🌿',vt:['VT01','VT05','VT07','VT09','VT10']},
+  {id:52,ten:'Cỏ roi ngựa (Hải tiên)',sci:'Stachytarpheta jamaicensis (L.) Vahl',ho:'Verbenaceae',dang:'B',nhom:6,congdung:'Giải nhiệt, hạ sốt; hỗ trợ tiêu hóa, trị đầy hơi; kháng viêm nhẹ; trị tiêu chảy; lợi tiểu; iridoid glycoside hạ huyết áp nhẹ; y học dân gian dùng trị sốt xuất huyết.',img:'🌿',vt:['VT01','VT03','VT06','VT08','VT09']},
+  {id:53,ten:'Nghệ',sci:'Curcuma longa L.',ho:'Zingiberaceae',dang:'C',nhom:3,congdung:'Curcumin kháng viêm cực mạnh (ức chế NF-κB); bảo vệ dạ dày, chữa loét dạ dày; hỗ trợ điều trị ung thư (nghiên cứu lâm sàng); lợi mật; chống oxy hóa mạnh; kháng khuẩn, kháng virus; làm lành sẹo.',img:'🌿',vt:['VT03','VT05','VT08']},
+  {id:54,ten:'Gừng',sci:'Zingiber officinale Roscoe',ho:'Zingiberaceae',dang:'C',nhom:6,congdung:'Chống buồn nôn, say tàu xe (gingerol, shogaol); ấm dạ dày, kích thích tiêu hóa; kháng viêm mạnh (ức chế COX-1, COX-2); trị cảm lạnh, ho, viêm họng; giảm đau khớp; hạ đường huyết, mỡ máu.',img:'🌿',vt:['VT01','VT04']}
+];
+
+// Load từ localStorage nếu có
+try {
+  const saved = localStorage.getItem('dtm_species');
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    const maxId = Math.max(...SPECIES_DATA.map(s=>s.id));
+    parsed.forEach(s => { if (!SPECIES_DATA.find(x=>x.id===s.id)) SPECIES_DATA.push(s); });
+  }
+} catch(e) {}
+
+// ═══════════════════════════════════════════════════════
+// MAP INIT
+// ═══════════════════════════════════════════════════════
+const map = L.map('map', { center:[10.62, 105.85], zoom:9, zoomControl:true });
+
+const tileOSM = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'© OpenStreetMap', maxZoom:19 });
+const tileSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution:'© Esri', maxZoom:19 });
+const tileLight = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution:'© CARTO', maxZoom:19 });
+
+tileLight.addTo(map);
+L.control.layers({'Bản đồ nền (Carto)':tileLight,'OpenStreetMap':tileOSM,'Vệ tinh (Esri)':tileSat},{},{position:'topright'}).addTo(map);
+L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
+
+// Move legend to leaflet container
+document.getElementById('map').appendChild(document.getElementById('mapLegend'));
+
+// LAYERS
+const layerVT  = L.layerGroup().addTo(map);
+const layerOrg = L.layerGroup().addTo(map);
+const layerSp  = L.layerGroup().addTo(map);
+
+// ═══════════════════════════════════════════════════════
+// ICONS & MARKERS
+// ═══════════════════════════════════════════════════════
+function makeVTIcon(ma) {
+  return L.divIcon({
+    className:'',
+    html:`<div style="width:36px;height:36px;border-radius:8px;background:#4A7C59;border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-size:9px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.25);font-family:'DM Sans',sans-serif;">${ma.replace('VT','')}</div>`,
+    iconSize:[36,36],iconAnchor:[18,18],
+  });
+}
+function makeOrgIcon(loai) {
+  const icons = {'KBT/VQG':'🏛','NC & SX':'🔬','Đào tạo & NC':'🎓','SX & Kinh doanh':'🏭'};
+  return L.divIcon({
+    className:'',
+    html:`<div style="width:34px;height:34px;border-radius:50%;background:#5B4A8A;border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.25);">${icons[loai]||'📍'}</div>`,
+    iconSize:[34,34],iconAnchor:[17,17],
+  });
+}
+function makeSpIcon(nhom, size=14) {
+  const c = NHOM[nhom]?.color || '#666';
+  return L.divIcon({
+    className:'',
+    html:`<div style="width:${size}px;height:${size}px;border-radius:50%;background:${c};border:2px solid rgba(255,255,255,.8);box-shadow:0 1px 4px rgba(0,0,0,.2);"></div>`,
+    iconSize:[size,size],iconAnchor:[size/2,size/2],
+  });
+}
+
+// ── VT Markers ──
+VT_DATA.forEach(vt => {
+  const m = L.marker([vt.lat, vt.lon], {icon: makeVTIcon(vt.ma)}).addTo(layerVT);
+  m.bindPopup(makeVTPopup(vt), {maxWidth:280});
+  m.on('click', () => {});
+});
+
+function makeVTPopup(vt) {
+  const spHere = SPECIES_DATA.filter(s => s.vt.includes(vt.ma));
+  return `<div class="popup-inner">
+    <h3>${vt.ma} — ${vt.ten}</h3>
+    <p><i class="fa fa-map-marker-alt"></i> ${vt.tinh} &nbsp;|&nbsp; <i class="fa fa-seedling"></i> ${spHere.length} loài</p>
+    <p style="font-size:.74rem;color:var(--muted);margin-bottom:8px;">${vt.sinh_canh}</p>
+    <div class="popup-tags">${spHere.slice(0,4).map(s=>`<span class="popup-tag" style="color:${NHOM[s.nhom].color}">${s.ten}</span>`).join('')}${spHere.length>4?`<span class="popup-tag">+${spHere.length-4}</span>`:''}</div>
+    <button class="popup-btn" onclick="focusVT('${vt.ma}')">Xem chi tiết vị trí</button>
+  </div>`;
+}
+
+// ── ORG Markers ──
+function renderOrgMarkers() {
+  layerOrg.clearLayers();
+  ORG_DATA.forEach(org => {
+    const m = L.marker([org.lat, org.lon], {icon: makeOrgIcon(org.loai)}).addTo(layerOrg);
+    m.bindPopup(`<div class="popup-inner">
+      <h3>${org.ten}</h3>
+      <p>${org.loai} &nbsp;·&nbsp; ${org.tinh}</p>
+      <p style="font-size:.74rem;color:var(--muted);">${org.mo_ta}</p>
+    </div>`, {maxWidth:280});
+  });
+}
+renderOrgMarkers();
+
+// ── Species Markers ──
+function renderSpMarkers() {
+  layerSp.clearLayers();
+  SPECIES_DATA.forEach(sp => {
+    sp.vt.forEach(vtma => {
+      const vt = VT_DATA.find(v=>v.ma===vtma);
+      if (!vt) return;
+      // small offset so markers don't stack exactly
+      const idx = sp.vt.indexOf(vtma);
+      const angle = (360/sp.vt.length)*idx;
+      const r = 0.006;
+      const lat = vt.lat + r*Math.sin(angle*Math.PI/180);
+      const lon = vt.lon + r*Math.cos(angle*Math.PI/180);
+      const m = L.marker([lat,lon], {icon:makeSpIcon(sp.nhom)}).addTo(layerSp);
+      m.bindPopup(`<div class="popup-inner">
+        <h3>${sp.ten}</h3>
+        <p style="font-style:italic;color:var(--muted);margin-bottom:6px;">${sp.sci}</p>
+        <p>Họ: <b>${sp.ho}</b> &nbsp;|&nbsp; <span style="color:${NHOM[sp.nhom].color}">${NHOM[sp.nhom].label}</span></p>
+        <div style="margin-top:8px;">
+          <button class="popup-btn" onclick="showSpeciesDetail(${sp.id})">Xem chi tiết loài</button>
+        </div>
+      </div>`,{maxWidth:260});
+    });
+  });
+}
+renderSpMarkers();
+
+// ═══════════════════════════════════════════════════════
+// SIDEBAR RENDER
+// ═══════════════════════════════════════════════════════
+let activeFilter = 0;
+let activeSpeciesId = null;
+
+function renderSpeciesList(data) {
+  const el = document.getElementById('speciesList');
+  document.getElementById('stat-loai').textContent = SPECIES_DATA.length;
+  if (!data.length) { el.innerHTML = `<div class="empty"><i class="fa fa-search"></i>Không tìm thấy loài phù hợp</div>`; return; }
+  el.innerHTML = data.map(sp => `
+    <div class="species-item${activeSpeciesId===sp.id?' active':''}" onclick="showSpeciesDetail(${sp.id})">
+      <div class="sp-dot" style="background:${NHOM[sp.nhom].color}"></div>
+      <div class="sp-info">
+        <div class="sp-name">${sp.ten}</div>
+        <div class="sp-sci">${sp.sci}</div>
+        <div class="sp-tags">
+          <span class="sp-tag">${sp.ho}</span>
+          <span class="sp-tag" style="color:${NHOM[sp.nhom].color}">${NHOM[sp.nhom].label}</span>
+          <span class="sp-tag">${sp.vt.length} VT</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderFilterChips() {
+  const el = document.getElementById('filterChips');
+  el.innerHTML = `<button class="chip${activeFilter===0?' active':''}" style="${activeFilter===0?'background:var(--accent);':''};" onclick="setFilter(0)">Tất cả</button>`
+    + Object.entries(NHOM).map(([id,n]) =>
+        `<button class="chip${activeFilter==id?' active':''}" style="${activeFilter==id?`background:${n.color};`:''};" onclick="setFilter(${id})">${id}</button>`
+      ).join('');
+}
+
+function setFilter(id) {
+  activeFilter = id;
+  renderFilterChips();
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  applyFilters(q);
+}
+
+function applyFilters(q) {
+  let data = SPECIES_DATA;
+  if (activeFilter) data = data.filter(s=>s.nhom==activeFilter);
+  if (q) data = data.filter(s=>s.ten.toLowerCase().includes(q)||s.sci.toLowerCase().includes(q)||s.ho.toLowerCase().includes(q));
+  renderSpeciesList(data);
+}
+
+function renderVTList() {
+  const el = document.getElementById('vtList');
+  el.innerHTML = VT_DATA.map(vt => {
+    const cnt = SPECIES_DATA.filter(s=>s.vt.includes(vt.ma)).length;
+    return `<div class="loc-item" onclick="focusVT('${vt.ma}')">
+      <div class="loc-badge">${vt.ma.replace('VT','')}</div>
+      <div class="loc-info">
+        <div class="loc-name">${vt.ten}</div>
+        <div class="loc-sub">${vt.tinh} &nbsp;·&nbsp; ${cnt} loài ghi nhận</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderOrgList() {
+  const typeColor = {'KBT/VQG':'#5B4A8A','NC & SX':'#4A7C59','Đào tạo & NC':'#2B6CB0','SX & Kinh doanh':'#A0852A'};
+  const el = document.getElementById('orgList');
+  el.innerHTML = ORG_DATA.map(org => `
+    <div class="org-item" onclick="map.setView([${org.lat},${org.lon}],13,{animate:true})">
+      <div class="org-name">${org.ten}</div>
+      <div class="org-type"><span style="background:${typeColor[org.loai]||'#888'}20;color:${typeColor[org.loai]||'#888'};padding:2px 8px;border-radius:3px;">${org.loai}</span> &nbsp;${org.tinh}</div>
+    </div>
+  `).join('');
+}
+
+// ── Autocomplete ──
+function onSearch() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const acList = document.getElementById('acList');
+  if (q.length < 1) { acList.classList.remove('show'); applyFilters(q); return; }
+  const matches = SPECIES_DATA.filter(s=>s.ten.toLowerCase().includes(q)||s.sci.toLowerCase().includes(q)).slice(0,6);
+  if (!matches.length) { acList.classList.remove('show'); applyFilters(q); return; }
+  acList.innerHTML = matches.map(s=>`
+    <div class="ac-item" onclick="selectAC(${s.id})">
+      <strong>${highlight(s.ten,q)}</strong>
+      <small>${s.sci}</small>
+    </div>
+  `).join('');
+  acList.classList.add('show');
+  applyFilters(q);
+}
+function highlight(str, q) { return str.replace(new RegExp(`(${q})`,'gi'),'<mark style="background:#fef9c3;border-radius:2px">$1</mark>'); }
+function selectAC(id) {
+  const sp = SPECIES_DATA.find(s=>s.id===id);
+  if (!sp) return;
+  document.getElementById('searchInput').value = sp.ten;
+  document.getElementById('acList').classList.remove('show');
+  applyFilters(sp.ten.toLowerCase());
+  showSpeciesDetail(id);
+}
+document.addEventListener('click', e => { if (!e.target.closest('.search-wrap')) document.getElementById('acList').classList.remove('show'); });
+
+// ═══════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(`tab-${name}`).classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════
+// DETAIL
+// ═══════════════════════════════════════════════════════
+function showSpeciesDetail(id) {
+  const sp = SPECIES_DATA.find(s => s.id === id);
+  if (!sp) return;
+  activeSpeciesId = id;
+  applyFilters(document.getElementById('searchInput').value.toLowerCase());
+
+  // Zoom nhẹ đến vị trí đầu tiên
+  if (sp.vt.length) {
+    const vtFirst = VT_DATA.find(v => v.ma === sp.vt[0]);
+    if (vtFirst) map.flyTo([vtFirst.lat, vtFirst.lon], 11, {animate: true, duration: 0.8});
+  }
+
+  const card = document.getElementById('detailCard');
+  const nhomInfo = NHOM[sp.nhom];
+
+  // Build HTML an toàn bằng DOM (tránh lỗi template lồng nhau)
+  card.innerHTML = '';
+
+  // Header
+  const hdr = document.createElement('div');
+  hdr.className = 'dc-header';
+  const imgDiv = document.createElement('div');
+  imgDiv.className = 'dc-img';
+  imgDiv.textContent = sp.img && !sp.img.startsWith('http') ? sp.img : '🌿';
+  const titles = document.createElement('div');
+  titles.className = 'dc-titles';
+  titles.innerHTML = '<div class="dc-name">' + sp.ten + '</div><div class="dc-sci">' + sp.sci + '</div>';
+  const closeBtn = document.createElement('button');
+  closeBtn.className = 'dc-close';
+  closeBtn.innerHTML = '<i class="fa fa-times"></i>';
+  closeBtn.onclick = closeDetailBtn;
+  hdr.appendChild(imgDiv);
+  hdr.appendChild(titles);
+  hdr.appendChild(closeBtn);
+  card.appendChild(hdr);
+
+  // Body
+  const body = document.createElement('div');
+  body.className = 'dc-body';
+
+  // Grid fields
+  body.innerHTML +=
+    '<div class="dc-grid">' +
+      '<div class="dc-field"><div class="lbl">Họ thực vật</div><div class="val">' + sp.ho + '</div></div>' +
+      '<div class="dc-field"><div class="lbl">Nhóm công dụng</div><div class="val" style="color:' + nhomInfo.color + '">' + nhomInfo.label + '</div></div>' +
+      '<div class="dc-field"><div class="lbl">Số vị trí</div><div class="val">' + sp.vt.length + ' địa điểm</div></div>' +
+      '<div class="dc-field"><div class="lbl">Dạng sống</div><div class="val">' + sp.dang + '</div></div>' +
+    '</div>' +
+    '<div class="dc-section">' +
+      '<h4><i class="fa fa-leaf"></i> Công dụng dược liệu</h4>' +
+      '<div class="dc-usage">' + sp.congdung + '</div>' +
+    '</div>';
+
+  // VT chips — tạo bằng DOM để onclick hoạt động đúng
+  const vtSection = document.createElement('div');
+  vtSection.className = 'dc-section';
+  vtSection.innerHTML = '<h4><i class="fa fa-map-marker-alt"></i> Vị trí xuất hiện (' + sp.vt.length + ') — <small style="font-weight:400;text-transform:none;letter-spacing:0;color:#888">Bấm vào chip để bay đến vị trí</small></h4>';
+
+  const chipsWrap = document.createElement('div');
+  chipsWrap.className = 'vt-chips';
+
+  sp.vt.forEach(function(vtma) {
+    const vtObj = VT_DATA.find(function(v) { return v.ma === vtma; });
+    const chip = document.createElement('div');
+    chip.className = 'vt-chip';
+    chip.title = vtObj ? vtObj.ten : vtma;
+    chip.innerHTML = '<i class="fa fa-crosshairs" style="font-size:.65rem;margin-right:4px;opacity:.7"></i>' +
+                     vtma + (vtObj ? ' — ' + vtObj.tinh : '');
+    // onclick gắn trực tiếp qua closure — không qua HTML attribute
+    chip.addEventListener('click', function() {
+      flyToVT(vtma);
+    });
+    chipsWrap.appendChild(chip);
+  });
+
+  vtSection.appendChild(chipsWrap);
+  body.appendChild(vtSection);
+  card.appendChild(body);
+
+  document.getElementById('detailOverlay').classList.add('show');
+}
+
+function closeDetail(e) { if (e.target===document.getElementById('detailOverlay')) closeDetailBtn(); }
+function closeDetailBtn() { document.getElementById('detailOverlay').classList.remove('show'); activeSpeciesId=null; }
+
+function flyToVT(ma) {
+  const vt = VT_DATA.find(v => v.ma === ma);
+  if (!vt) return;
+
+  // 1. Đóng overlay trước
+  document.getElementById('detailOverlay').classList.remove('show');
+  activeSpeciesId = null;
+
+  // 2. Zoom sau khi overlay đã đóng xong (requestAnimationFrame đảm bảo DOM update trước)
+  requestAnimationFrame(function() {
+    requestAnimationFrame(function() {
+      map.setView([vt.lat, vt.lon], 13);
+
+      // Ripple animation tại điểm đến
+      const ripple = L.circleMarker([vt.lat, vt.lon], {
+        radius: 18, color: '#4A7C59', fillColor: '#4A7C59',
+        fillOpacity: 0.2, weight: 3, opacity: 1,
+      }).addTo(map);
+      let r = 18, tick = 0;
+      const grow = setInterval(function() {
+        tick++;
+        r += 4;
+        ripple.setRadius(r);
+        ripple.setStyle({ opacity: Math.max(0, 1 - tick / 12) });
+        if (tick >= 12) { clearInterval(grow); map.removeLayer(ripple); }
+      }, 50);
+
+      showToast('📍 ' + vt.ma + ' — ' + vt.ten);
+    });
+  });
+}
+
+function focusVT(ma) {
+  // Dùng từ popup và sidebar list
+  const vt = VT_DATA.find(v=>v.ma===ma);
+  if (!vt) return;
+  map.flyTo([vt.lat, vt.lon], 12, {animate: true, duration: 1.0});
+  const vtBtn = document.querySelectorAll('.tab-btn')[1];
+  switchTab('vitri', vtBtn);
+  document.getElementById('detailOverlay').classList.remove('show');
+  showToast('📍 Đã chuyển đến ' + vt.ma + ' — ' + vt.ten);
+}
+
+// ═══════════════════════════════════════════════════════
+// LAYER TOGGLES
+// ═══════════════════════════════════════════════════════
+function toggleMapLayer(name, chk) {
+  const lg = {vt:layerVT, org:layerOrg, sp:layerSp}[name];
+  const item = document.getElementById(`layer-${name}-item`);
+  if (chk.checked) { lg.addTo(map); item.classList.add('active'); }
+  else { map.removeLayer(lg); item.classList.remove('active'); }
+}
+
+// ═══════════════════════════════════════════════════════
+// ADD SPECIES
+// ═══════════════════════════════════════════════════════
+function openAddModal() {
+  const el = document.getElementById('vtCheckboxes');
+  el.innerHTML = VT_DATA.map(vt=>`
+    <label><input type="checkbox" value="${vt.ma}"> ${vt.ma}</label>
+  `).join('');
+  document.getElementById('addModal').classList.add('show');
+}
+function closeAddModal(e) { if (e.target===document.getElementById('addModal')) closeAddModalDirect(); }
+function closeAddModalDirect() { document.getElementById('addModal').classList.remove('show'); }
+
+function saveNewSpecies() {
+  const ten = document.getElementById('f-ten').value.trim();
+  const sci = document.getElementById('f-sci').value.trim();
+  if (!ten || !sci) { showToast('⚠️ Vui lòng nhập tên Việt Nam và tên khoa học'); return; }
+
+  const checked = [...document.querySelectorAll('#vtCheckboxes input:checked')].map(i=>i.value);
+  const newSp = {
+    id: Date.now(),
+    ten, sci,
+    ho:   document.getElementById('f-ho').value.trim() || 'Chưa xác định',
+    nhom: parseInt(document.getElementById('f-nhom').value),
+    congdung: document.getElementById('f-congdung').value.trim() || 'Chưa có thông tin.',
+    img:  document.getElementById('f-img').value.trim() || '🌿',
+    vt:   checked,
+  };
+  SPECIES_DATA.push(newSp);
+
+  // Save to localStorage
+  try { localStorage.setItem('dtm_species', JSON.stringify(SPECIES_DATA.filter(s=>s.id>20))); } catch(e){}
+
+  // Update UI
+  renderSpeciesList(SPECIES_DATA);
+  renderVTList();
+  renderSpMarkers();
+  document.getElementById('stat-loai').textContent = SPECIES_DATA.length;
+
+  // Reset form
+  ['f-ten','f-sci','f-ho','f-img','f-congdung'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-nhom').value='3';
+  document.querySelectorAll('#vtCheckboxes input').forEach(i=>i.checked=false);
+
+  closeAddModalDirect();
+  showToast(`✅ Đã thêm loài "${ten}" vào cơ sở dữ liệu`);
+}
+
+// ═══════════════════════════════════════════════════════
+// EXPORT CSV
+// ═══════════════════════════════════════════════════════
+function exportCSV() {
+  const rows = [['ID','Tên Việt Nam','Tên khoa học','Họ','Nhóm','Công dụng','Vị trí']];
+  SPECIES_DATA.forEach(s=>rows.push([s.id, s.ten, s.sci, s.ho, NHOM[s.nhom].label, `"${s.congdung}"`, s.vt.join(';')]));
+  const csv = '\uFEFF' + rows.map(r=>r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'DuocLieu_DongThapMuoi.csv';
+  a.click();
+  showToast('📥 Đã xuất CSV thành công');
+}
+
+// ═══════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+
+// Đóng detail khi click vào vùng overlay (không phải card)
+document.getElementById('detailOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeDetailBtn();
+});
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+renderFilterChips();
+renderSpeciesList(SPECIES_DATA);
+renderVTList();
+renderOrgList();
+
+// Fit bounds
+const allPts = VT_DATA.map(v=>[v.lat, v.lon]);
+map.fitBounds(L.latLngBounds(allPts).pad(0.08));
+</script>
+</body>
+</html>
